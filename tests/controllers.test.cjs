@@ -39,7 +39,8 @@ function keyboardHarness(nyc = {}) {
       './pedestrians.js': {},
       './vehicle-lights.js': {},
       './landmarks.js': {},
-      './building-collision.js': polygonCollision
+      './building-collision.js': polygonCollision,
+      './deck-footprint.js': { onStreet: () => false }
     }
   });
   // Exercise the production event handlers without constructing the scene's 3D models.

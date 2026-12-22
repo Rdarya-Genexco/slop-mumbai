@@ -130,7 +130,11 @@ function buildLandmarks(scene) {
     const ex = Math.abs(cs) * f.w / 2 + Math.abs(sn) * f.d / 2, ez = Math.abs(sn) * f.w / 2 + Math.abs(cs) * f.d / 2;
     colliders.push({
       minX: f.cx - ex, maxX: f.cx + ex, minZ: f.cz - ez, maxZ: f.cz + ez, minY: 0, maxY: height,
-      obb: { cx: f.cx, cz: f.cz, hx: f.w / 2, hz: f.d / 2, cs, sn }, landmark: id
+      // the mapped outline where there is one (a box round an L- or U-shaped building covers the street beside it)
+      ...(s.ring && s.ring.length >= 6
+        ? { polygon: { outer: Array.from({ length: s.ring.length / 2 }, (_, i) => ({ x: s.ring[2 * i], z: s.ring[2 * i + 1] })), holes: [] } }
+        : { obb: { cx: f.cx, cz: f.cz, hx: f.w / 2, hz: f.d / 2, cs, sn } }),
+      landmark: id
     });
     // batch the stand-in's meshes by material, unless a model will replace them
     if (LANDMARK_MODELS[id]) loadModel(LANDMARK_MODELS[id], g, f, height);
