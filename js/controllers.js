@@ -1,3 +1,4 @@
+import { onStreet } from './deck-footprint.js';
 import * as THREE from 'three/webgpu';
 import {
   ISLAND_BOUNDS,
@@ -962,8 +963,8 @@ class ThirdPersonControllerManager {
     const onStructure = !heli && this.structures && this.structures.onDeck(pos.x, pos.z, pos.y);
     if (!heli && !onStructure && getIslandBoundsAtZ) {
       const shore = getIslandBoundsAtZ(pos.z);
-      const minShoreX = shore.westX + 8.0;
-      const maxShoreX = shore.eastX - 8.0;
+      const minShoreX = shore.westX; // (seafront roads run right along the shore; the land check below keeps cars out of the sea)
+      const maxShoreX = shore.eastX;
       if (pos.x < minShoreX) {
         pos.x = minShoreX;
         if (carEntity && carEntity.speed) carEntity.speed *= 0.4;
@@ -974,7 +975,7 @@ class ThirdPersonControllerManager {
     }
     // Inside the outer shores but in the water (Back Bay, the harbour's basins): back to the last point on land
     if (!heli && entity) {
-      if (!onPeninsula || onStructure || onPeninsula(pos.x, pos.z)) {
+      if (!onPeninsula || onStructure || onPeninsula(pos.x, pos.z) || onStreet(pos.x, pos.z)) { // (a seafront road counts as land)
         entity._landX = pos.x;
         entity._landZ = pos.z;
       } else if (entity._landX !== undefined) {

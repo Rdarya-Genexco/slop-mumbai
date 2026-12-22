@@ -95,3 +95,16 @@ function blocksRoad(pts, clear = 1.4) {
 }
 
 export { blocksRoad };
+
+/** Is (x, z) on the carriageway of a street (one a car fits down)? */
+function onStreet(x, z) {
+  const l = rcells.get(Math.floor(x / RCELL) * 100003 + Math.floor(z / RCELL));
+  if (!l) return false;
+  for (const k of l) {
+    const [ax, az, bx, bz, w] = rsegs[k];
+    if (w >= 5 && segDist(x, z, ax, az, bx, bz) < w / 2) return true;
+  }
+  return false;
+}
+
+export { onStreet };

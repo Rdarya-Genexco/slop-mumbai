@@ -6,6 +6,7 @@
 // Also answers, for the player's vehicles, the height of the road under them (the level nearest to where they
 // are, so a car above a tunnel stays on the street and one inside stays in the tunnel) and whether a move would take
 // them through a tunnel wall, over a parapet or into a cutting from the street.
+import { onStreet } from './deck-footprint.js';
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GEO } from './mumbai-geodata.js';
@@ -172,7 +173,7 @@ function buildStructures(scene) {
     // the car or just above it (a car can't sit inside a deck: a ramp rising from the street, or a deck it was pushed
     // onto from the side, lifts it up)
     const inside = best > y && best - y < 1.2;
-    if (!inCutting(x, z) && bd > 0.5 && !inside && Math.abs(y) < bd) return null;
+    if (!(inCutting(x, z) && !onStreet(x, z)) && bd > 0.5 && !inside && Math.abs(y) < bd) return null;
     return best;
   }
   // Is (x, z) on a structure's roadway at about height y? (decks at street level included)
@@ -188,7 +189,7 @@ function buildStructures(scene) {
     each(x, z, -0.6, (h) => { if (Math.abs(h - y) < 1.6) near = true; });
     if (near) return false;
     if (Math.abs(y) > 1.2) return true; // raised or sunk, and no roadway at this height here
-    return inCutting(x, z);
+    return inCutting(x, z) && !onStreet(x, z); // (a street crossing over the cutting, where the road below is in tunnel, is no pit)
   }
 
   // --- Geometry -----------------------------------------------------------------------------------------------------
