@@ -60,6 +60,22 @@ for (const r of GEO.roads || []) {
       }
   }
 }
+// (the expressways at grade too: the Sea Link's toll plaza canopy is mapped as a building straight across them)
+for (const st of GEO.structures || []) {
+  const w = st[1], f = st[5];
+  for (let i = 0; i + 5 < f.length; i += 3) {
+    if (Math.max(Math.abs(f[i + 2]), Math.abs(f[i + 5])) >= 2.5) continue; // (raised or sunk: underDeck's job)
+    const k = rsegs.length;
+    rsegs.push([f[i], f[i + 1], f[i + 3], f[i + 4], w]);
+    for (let ix = Math.floor(Math.min(f[i], f[i + 3]) / RCELL); ix <= Math.floor(Math.max(f[i], f[i + 3]) / RCELL); ix++)
+      for (let iz = Math.floor(Math.min(f[i + 1], f[i + 4]) / RCELL); iz <= Math.floor(Math.max(f[i + 1], f[i + 4]) / RCELL); iz++) {
+        const key = ix * 100003 + iz;
+        let l = rcells.get(key);
+        if (!l) rcells.set(key, (l = []));
+        l.push(k);
+      }
+  }
+}
 const cross = (ax, az, bx, bz, cx, cz, dx, dz) => {
   const d1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax), d2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax);
   const d3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx), d4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx);
@@ -86,8 +102,9 @@ function blocksRoad(pts, clear = 1.4) {
           seen.add(k);
           const [cx, cz, dx, dz, w] = rsegs[k];
           if (w < 5) continue; // (footpaths & alleys narrower than a car: buildings may crowd them)
-          if (cross(a.x, a.z, b.x, b.z, cx, cz, dx, dz) || segDist(a.x, a.z, cx, cz, dx, dz) < clear
-            || segDist(cx, cz, a.x, a.z, b.x, b.z) < clear || segDist(dx, dz, a.x, a.z, b.x, b.z) < clear) return true;
+          const c2 = w >= 12 ? Math.max(clear, w / 2 - 1) : clear;
+          if (cross(a.x, a.z, b.x, b.z, cx, cz, dx, dz) || segDist(a.x, a.z, cx, cz, dx, dz) < c2
+            || segDist(cx, cz, a.x, a.z, b.x, b.z) < c2 || segDist(dx, dz, a.x, a.z, b.x, b.z) < c2) return true;
         }
       }
   }

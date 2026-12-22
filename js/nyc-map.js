@@ -194,6 +194,9 @@ function mapLayers() {
   // Manhattan inside its bulkhead line, and its piers
   L.manhattan = new Path2D();
   addRing(L.manhattan, MANHATTAN_COASTLINE);
+  // the city's land beyond the detailed coastline but inside the map (where the WEH runs north): drawn as city too
+  L.cityBeyond = new Path2D();
+  addRing(L.cityBeyond, NORTH_CITY_POLYGON);
   L.piers = new Path2D();
   for (const p of WATERFRONT_PIERS) if (p.ring) addRing(L.piers, p.ring);
 
@@ -761,6 +764,15 @@ class NYCMapSystem {
     ctx.fillStyle = MAP.piers;
     ctx.fill(L.piers);
     ctx.fillStyle = MAP.streets;
+    {
+      const W = GEO.frame.world;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(W.x0, W.z0, W.x1 - W.x0, W.z1 - W.z0);
+      ctx.clip();
+      ctx.fill(L.cityBeyond);
+      ctx.restore();
+    }
     ctx.fill(L.manhattan);
     ctx.strokeStyle = MAP.shore;
     ctx.lineWidth = px(isMinimap ? 1.6 : 2.0);
