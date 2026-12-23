@@ -172,7 +172,7 @@ function buildStructures(scene) {
     // the street wins where it is nearer, except over a cutting's opening, or where the roadway is within a step of
     // the car or just above it (a car can't sit inside a deck: a ramp rising from the street, or a deck it was pushed
     // onto from the side, lifts it up)
-    const inside = best > y && best - y < 1.2;
+    const inside = best > y && best - y < 0.7; // (a step up a car takes: more, from the side of a ramp, lifts it on only to drop it off again)
     if (!(inCutting(x, z) && !onStreet(x, z)) && bd > 0.5 && !inside && Math.abs(y) < bd) return null;
     return best;
   }
@@ -188,7 +188,7 @@ function buildStructures(scene) {
     let near = false;
     each(x, z, -0.6, (h) => { if (Math.abs(h - y) < 1.6) near = true; });
     if (near) return false;
-    if (Math.abs(y) > 1.2) return true; // raised or sunk, and no roadway at this height here
+    if (Math.abs(y) > 0.6) return true; // raised or sunk, and no roadway at this height here (a low ramp has sides too)
     return inCutting(x, z) && !onStreet(x, z); // (a street crossing over the cutting, where the road below is in tunnel, is no pit)
   }
 
