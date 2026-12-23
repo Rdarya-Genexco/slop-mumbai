@@ -36,7 +36,7 @@ function edgeDistance(poly, x, z) {
 
 // A land heightfield over a polygon: a grid whose vertices inside rise from the shore to `hill` metres (with some
 // lumps), those outside sink under the water. `skip(x, z)` keeps land out of a region (the detailed map).
-function landGeometry(poly, { cell = 40, hill = 20, rise = 300, seed = 1, skip = null } = {}) {
+function landGeometry(poly, { cell = 40, hill = 20, rise = 300, seed = 1, skip = null, flatIn = null } = {}) {
   const b = polygonBounds(poly);
   const nx = Math.max(2, Math.ceil((b.maxX - b.minX) / cell) + 3);
   const nz = Math.max(2, Math.ceil((b.maxZ - b.minZ) / cell) + 3);
@@ -49,10 +49,15 @@ function landGeometry(poly, { cell = 40, hill = 20, rise = 300, seed = 1, skip =
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * cell, z = z0 + j * cell;
       const k = j * nx + i;
-      const on = pointInPolygon(poly, x, z) && !(skip && skip(x, z));
+      const inPoly = pointInPolygon(poly, x, z);
+      const on = inPoly && !(skip && skip(x, z));
       inside[k] = on ? 1 : 0;
       let y = WATER_Y - 4;
-      if (on) {
+      // inside `flatIn` (the detailed map's box) the land lies flat just under road level: beside the detailed city
+      // it carries the roads that run on past its coastline (the WEH), and under the city it stays out of sight,
+      // instead of sloping down into the sea along the seam
+      if (inPoly && flatIn && flatIn(x, z)) y = -0.15;
+      else if (on) {
         const d = edgeDistance(poly, x, z);
         const lump = 0.65 + 0.35 * Math.sin(x * 0.0021 + ph[0]) * Math.sin(z * 0.0017 + ph[1]) + 0.15 * Math.sin((x + z) * 0.006 + ph[2]);
         y = 1.2 + hill * Math.min(1, d / rise) ** 1.4 * lump;
@@ -144,7 +149,8 @@ function buildBoroughs(scene) {
   // inside the map box the city draws its own land, but only within the peninsula's coastline: the rest (Bandra East,
   // Santacruz & the Western Express Highway) is drawn here
   const inBox = (x, z) => x > WB.x0 + 2 && x < WB.x1 - 2 && z > WB.z0 + 2 && z < WB.z1 - 2 && pointInPolygon(MANHATTAN_COASTLINE, x, z);
-  const north = landGeometry(NORTH_CITY_POLYGON, { cell: 60, hill: 8, rise: 600, seed: 3, skip: inBox });
+  const north = landGeometry(NORTH_CITY_POLYGON, { cell: 60, hill: 8, rise: 600, seed: 3, skip: inBox,
+    flatIn: (x, z) => x > WB.x0 - 120 && x < WB.x1 + 120 && z > WB.z0 - 120 && z < WB.z1 + 120 });
   const hills = (x, z) => {
     // Powai / Vikhroli ridge north-east and Trombay's hill east, beyond the edge of the map
     const powai = 70 * Math.exp(-(((x - (WB.x1 + 6500)) / 2200) ** 2) - (((z - (WB.z0 - 2500)) / 3000) ** 2));

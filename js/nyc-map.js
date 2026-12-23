@@ -1,4 +1,5 @@
 import { GEO } from './mumbai-geodata.js';
+import { findRoute } from './gps-route.js';
 import {
   ROADS,
   BLOCKS,
@@ -194,6 +195,9 @@ function mapLayers() {
   // Manhattan inside its bulkhead line, and its piers
   L.manhattan = new Path2D();
   addRing(L.manhattan, MANHATTAN_COASTLINE);
+  // the city's land beyond the detailed coastline but inside the map (where the WEH runs north): drawn as city too
+  L.cityBeyond = new Path2D();
+  addRing(L.cityBeyond, NORTH_CITY_POLYGON);
   L.piers = new Path2D();
   for (const p of WATERFRONT_PIERS) if (p.ring) addRing(L.piers, p.ring);
 
@@ -378,14 +382,15 @@ function drawPlayerArrow(ctx, tipY, halfWidth, tailY) {
   ctx.fill();
 }
 
-// GPS route from the player to the waypoint, along the grid (x first, then z): taxi yellow on a dark casing
-function drawRoute(ctx, x0, y0, x1, y1, width) {
+// GPS route from the player to the waypoint along the roads (gps-route.js): taxi yellow on a dark casing. `pts` are
+// screen points.
+function drawRoute(ctx, pts, width) {
+  if (pts.length < 2) return;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y0);
-  ctx.lineTo(x1, y1);
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.strokeStyle = MAP.halo;
   ctx.lineWidth = width + 3;
   ctx.stroke();
@@ -413,6 +418,19 @@ function drawWaypoint(ctx, x, y, r) {
 const overlaps = (boxes, b) => boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
 
 class NYCMapSystem {
+  // The route from (x, z) to the waypoint, worked out again when the waypoint changes or the player has moved on
+  // 20 m (no more than twice a second); in between, its start follows the player
+  routePoints(x, z, wp) {
+    const r = this._route;
+    const now = performance.now();
+    if (!r || r.wp !== wp || r.wx !== wp.x || r.wz !== wp.z
+      || (Math.hypot(x - r.x, z - r.z) > 20 && now - r.t > 500)) {
+      this._route = { wp, wx: wp.x, wz: wp.z, x, z, t: now, pts: findRoute(x, z, wp.x, wp.z) };
+    }
+    const pts = this._route.pts;
+    return [[x, z], ...pts.slice(1)];
+  }
+
   constructor({ controllerManager, cameraSystem, allBlocks = [], onTeleport, onToggle }) {
     this.controllerManager = controllerManager;
     this.cameraSystem = cameraSystem;
@@ -761,6 +779,15 @@ class NYCMapSystem {
     ctx.fillStyle = MAP.piers;
     ctx.fill(L.piers);
     ctx.fillStyle = MAP.streets;
+    {
+      const W = GEO.frame.world;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(W.x0, W.z0, W.x1 - W.x0, W.z1 - W.z0);
+      ctx.clip();
+      ctx.fill(L.cityBeyond);
+      ctx.restore();
+    }
     ctx.fill(L.manhattan);
     ctx.strokeStyle = MAP.shore;
     ctx.lineWidth = px(isMinimap ? 1.6 : 2.0);
@@ -1029,7 +1056,7 @@ class NYCMapSystem {
     if (wp) {
       const wx = toX(wp.x);
       const wy = toY(wp.z);
-      drawRoute(ctx, 0, 0, wx, wy, 3);
+      drawRoute(ctx, this.routePoints(px, pz, wp).map(([x, z]) => [toX(x), toY(z)]), 3);
       drawWaypoint(ctx, wx, wy, 4.5);
     }
 
@@ -1118,7 +1145,7 @@ class NYCMapSystem {
     if (this.waypoint) {
       const wx = toX(this.waypoint.x);
       const wy = toY(this.waypoint.z);
-      drawRoute(ctx, toX(ent.position.x), toY(ent.position.z), wx, wy, 4);
+      drawRoute(ctx, this.routePoints(ent.position.x, ent.position.z, this.waypoint).map(([x, z]) => [toX(x), toY(z)]), 4);
       drawWaypoint(ctx, wx, wy, 7);
     }
 

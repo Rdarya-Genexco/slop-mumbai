@@ -15,7 +15,7 @@ test('surveyed building courtyards remain holes in the map footprint layer', () 
   }
   const { footprintLayers } = loadModule(source + '\nexport { footprintLayers };', {
     globals: { Path2D },
-    imports: { './mumbai-geodata.js': { GEO: {} }, './city-config.js': { ROADS: [] } }
+    imports: { './mumbai-geodata.js': { GEO: {} }, './gps-route.js': { findRoute: () => [] }, './city-config.js': { ROADS: [] } }
   });
   const ring = (x0, z0, x1, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
   const layers = footprintLayers([{ footprints: [{ h: 120, pts: ring(0, 0, 20, 20), holes: [ring(5, 5, 15, 15)] }] }]);
@@ -32,7 +32,7 @@ for (const [width, height, dpr] of [[500, 300, 1], [320, 180, 1.5], [1920, 1080,
     const window = { innerWidth: width, innerHeight: height, devicePixelRatio: dpr };
     const { NYCMapSystem } = loadModule(source, {
       globals: { window, performance: { now: () => 0 } },
-      imports: { './mumbai-geodata.js': { GEO: {} }, './city-config.js': { ROADS: [] } }
+      imports: { './mumbai-geodata.js': { GEO: {} }, './gps-route.js': { findRoute: () => [] }, './city-config.js': { ROADS: [] } }
     });
     const map = Object.create(NYCMapSystem.prototype);
     // Capture the production render viewport; drawing primitives are irrelevant to coordinate conversion.
@@ -125,7 +125,7 @@ function mapHarness() {
   };
   const { NYCMapSystem } = loadModule(source, {
     globals: { window, document },
-    imports: { './mumbai-geodata.js': { GEO: { frame: {} } }, './city-config.js': config }
+    imports: { './mumbai-geodata.js': { GEO: { frame: { world: { x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 } } } }, './gps-route.js': { findRoute: (a, b, c, d) => [[a, b], [c, d]] }, './city-config.js': config }
   });
   const teleports = [], toggles = [];
   const map = new NYCMapSystem({
